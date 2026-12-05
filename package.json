@@ -1,0 +1,34 @@
+{
+  "name": "opencode-go-usage",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Plugin do OpenCode que mostra o consumo das cotas do plano OpenCode Go (5 horas, semanal e mensal).",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/viniciussralves/opencode-go-usage.git"
+  },
+  "homepage": "https://github.com/viniciussralves/opencode-go-usage#readme",
+  "bugs": {
+    "url": "https://github.com/viniciussralves/opencode-go-usage/issues"
+  },
+  "keywords": [
+    "opencode",
+    "opencode-go",
+    "plugin",
+    "usage",
+    "quota",
+    "limits"
+  ],
+  "scripts": {
+    "build": "vite build",
+    "watch": "vite build --watch"
+  },
+  "devDependencies": {
+    "@opencode/plugin": "2.4.5",
+    "solid-js": "1.9.20",
+    "vite": "7.3.8",
+    "vite-plugin-solid": "2.11.17"
+  }
+}
