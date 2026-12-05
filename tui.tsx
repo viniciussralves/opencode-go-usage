@@ -40,8 +40,8 @@ export default Plugin.define({
 
     const color = () => {
       const worst = worstPercent(quota())
-      if (worst >= 90) return context.theme.text.feedback.error.base
-      if (worst >= 70) return context.theme.text.feedback.warning.base
+      if (worst >= 90) return context.theme.text.feedback?.error?.base ?? context.theme.text.base
+      if (worst >= 70) return context.theme.text.feedback?.warning?.base ?? context.theme.text.base
       return context.theme.text.muted
     }
 
