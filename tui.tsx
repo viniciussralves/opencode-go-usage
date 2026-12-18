@@ -30,6 +30,7 @@ export default Plugin.define({
     }
 
     void load()
+    // Matches gui/init.js; keep the server free-scan cache (FREE_CACHE_TTL_MS) slightly above this interval.
     const timer = setInterval(() => void load(), 60_000)
 
     const label = () => {

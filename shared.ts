@@ -86,9 +86,9 @@ export function formatSubscription(resetsAt: number | null, now = Date.now()): s
 export function formatFreeUsage(free: FreeUsage | null | undefined, now = Date.now()): string | null {
   if (!free) return null
   const resets = formatReset(free.resetAt, now)
-  if (free.limitReached) return `Free (local): limite diário atingido · reseta ${resets}`
-  const count = free.requestsToday === 1 ? "1 chamada hoje" : `${free.requestsToday} chamadas hoje`
-  return `Free (local): ${count} · reseta ${resets}`
+  const count = free.requestsToday === 1 ? "1 chamada" : `${free.requestsToday} chamadas`
+  if (free.limitReached) return `Free (hoje): ${count} · limite diário atingido · reseta ${resets}`
+  return `Free (hoje): ${count} · reseta ${resets}`
 }
 
 export function formatQuotaText(result: QuotaResult | undefined): string {
@@ -98,7 +98,10 @@ export function formatQuotaText(result: QuotaResult | undefined): string {
     const head = `OpenCode Go: não conectado.\n${result.error || "Conecte sua conta em /connect."}`
     return free ? `${head}\n\n${free}` : head
   }
-  if (!result.meters) return `OpenCode Go: sem dados.\n${result.error || "Tente novamente."}`
+  if (!result.meters) {
+    const head = `OpenCode Go: sem dados.\n${result.error || "Tente novamente."}`
+    return free ? `${head}\n\n${free}` : head
+  }
 
   const lines = [
     "OpenCode Go — uso atual",

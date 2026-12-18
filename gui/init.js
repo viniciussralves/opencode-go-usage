@@ -3,6 +3,7 @@ const ui = require("@opencode/ui");
 const format = require("./format");
 
 const CONSOLE_URL = "https://opencode.ai/console/go";
+// Matches tui.tsx; keep the server free-scan cache (FREE_CACHE_TTL_MS) slightly above this interval.
 const POLL_MS = 60000;
 
 const HEADING = Object.freeze({ size: 13, weight: "semibold", lineHeight: 18, color: "text-strong" });
@@ -85,7 +86,8 @@ module.exports = plugin.defineWindow((ctx) => {
           output === null ||
           typeof output !== "object" ||
           typeof output.connected !== "boolean" ||
-          (output.meters !== null && (typeof output.meters !== "object" || output.meters === null))
+          (output.meters !== null && (typeof output.meters !== "object" || output.meters === null)) ||
+          !format.isValidFree(output.free)
         ) {
           failure = "invalid response";
         } else {
@@ -187,11 +189,11 @@ module.exports = plugin.defineWindow((ctx) => {
 
       const free = value !== null ? value.free : null;
       if (free !== null && free !== undefined) {
-        const freeStatus = free.limitReached
-          ? I18n.T("freeLimitReached")
-          : free.requestsToday === 1
+        const freeCount =
+          free.requestsToday === 1
             ? I18n.T("freeRequest", { count: free.requestsToday })
             : I18n.T("freeRequests", { count: free.requestsToday });
+        const freeStatus = free.limitReached ? `${freeCount} · ${I18n.T("freeLimitReached")}` : freeCount;
         children.push(
           ui.col({ key: "go-free", ...SUBSCRIPTION_BOX }, [
             ui.row({ w: "full", align: "center", justify: "between", gap: 8 }, [
@@ -294,7 +296,7 @@ module.exports = plugin.defineWindow((ctx) => {
     }
     const worst = format.worstPercent(value);
     return {
-      label: `${I18n.T("go")} ${format.formatPercent(value.meters.monthly.percent)}`,
+      label: `${I18n.T("go")} ${format.formatPercent(worst)}`,
       icon: "status",
       tone: worst >= 90 ? "danger" : worst >= 70 ? "warning" : undefined,
       title: I18n.T("pillTitle"),
