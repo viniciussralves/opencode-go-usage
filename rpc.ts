@@ -24,6 +24,20 @@ const meters = {
   additionalProperties: false,
 } as const
 
+const free = {
+  type: "object",
+  properties: {
+    requestsToday: { type: "number" },
+    resetAt: { type: "number" },
+    limitReached: { type: "boolean" },
+    lastLimitAt: {
+      anyOf: [{ type: "number" }, { type: "null" }],
+    },
+  },
+  required: ["requestsToday", "resetAt", "limitReached", "lastLimitAt"],
+  additionalProperties: false,
+} as const
+
 export const QuotaRpc = Rpc.define({
   id: "go-usage",
   methods: {
@@ -45,8 +59,11 @@ export const QuotaRpc = Rpc.define({
           meters: {
             anyOf: [meters, { type: "null" }],
           },
+          free: {
+            anyOf: [free, { type: "null" }],
+          },
         },
-        required: ["connected", "plan", "error", "fetchedAt", "meters"],
+        required: ["connected", "plan", "error", "fetchedAt", "meters", "free"],
         additionalProperties: false,
       },
     },

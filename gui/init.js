@@ -185,6 +185,33 @@ module.exports = plugin.defineWindow((ctx) => {
         }
       }
 
+      const free = value !== null ? value.free : null;
+      if (free !== null && free !== undefined) {
+        const freeStatus = free.limitReached
+          ? I18n.T("freeLimitReached")
+          : free.requestsToday === 1
+            ? I18n.T("freeRequest", { count: free.requestsToday })
+            : I18n.T("freeRequests", { count: free.requestsToday });
+        children.push(
+          ui.col({ key: "go-free", ...SUBSCRIPTION_BOX }, [
+            ui.row({ w: "full", align: "center", justify: "between", gap: 8 }, [
+              ui.text(I18n.T("free"), { size: 11, lineHeight: 15, color: "text-weak" }),
+              ui.text(I18n.T("freeResets", { when: format.formatReset(free.resetAt, I18n) }), {
+                size: 11,
+                lineHeight: 15,
+                color: "text-weak",
+                tabular: true,
+              }),
+            ]),
+            ui.text(freeStatus, {
+              ...BODY,
+              color: free.limitReached ? "status-danger" : "text-base",
+            }),
+            ui.text(I18n.T("freeNote"), { size: 10, lineHeight: 14, color: "text-weak", wrap: true }),
+          ])
+        );
+      }
+
       const updated = value !== null && typeof value.fetchedAt === "number"
         ? `${I18n.T("updated")} ${I18n.Date(value.fetchedAt, "time")}`
         : "";
