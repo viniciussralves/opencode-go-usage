@@ -21,6 +21,9 @@
     "quota",
     "limits"
   ],
+  "scripts": {
+    "test": "node --test test/*.test.ts"
+  },
   "exports": {
     ".": "./server.ts",
     "./tui": "./tui.tsx",
@@ -29,6 +32,7 @@
   },
   "files": [
     "server.ts",
+    "free.ts",
     "rpc.ts",
     "shared.ts",
     "tui.tsx",

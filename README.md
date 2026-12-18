@@ -14,7 +14,7 @@ Fonte dos dados: endpoint oficial `https://opencode.ai/inference/go/v1/usage`, c
 
 | Superfície | O que mostra |
 | --- | --- |
-| **OpenCode Desktop** | Pill `Go 16%` acima do composer. Clique para abrir as três barras, o vencimento da assinatura, a seção **Free (hoje)**, atualizar ou abrir o Console. |
+| **OpenCode Desktop** | Pill `Go 16%` (maior percentual entre 5h, semana e mês) acima do composer. Clique para abrir as três barras, o vencimento da assinatura, a seção **Free (hoje)**, atualizar ou abrir o Console. |
 | **Comando** | `/quota` no composer ou **OpenCode Go: uso e limites** na paleta de comandos. |
 | **TUI** | Indicador no rodapé (`Go 16% · 5h 82% · 7d 32%`). `/go-quota` (alias `/quota`) abre o detalhe, incluindo o vencimento da assinatura e o uso free local. |
 | **Agente** | Ferramenta `quota.get`, útil para perguntas como "quanto de cota eu usei?". |
@@ -56,7 +56,7 @@ Recarregue a janela do OpenCode Desktop (`Cmd+R` no macOS ou `Ctrl+R` no Windows
 - **TUI**: o rodapé mostra o resumo; `/go-quota` abre o detalhe (incluindo o vencimento da assinatura).
 - **Agente**: peça "quanto de cota eu usei?"; o agente chama `quota.get`.
 
-O servidor mantém um cache de 20 segundos para evitar consultas repetidas. O botão **Atualizar** e a ferramenta `quota.get` forçam uma consulta nova.
+O servidor mantém um cache de 20 segundos para a consulta de cota (inclusive respostas de erro) e um cache separado de 65 segundos para a varredura de uso free, um pouco acima do intervalo de polling de 60 s do Desktop e da TUI. O botão **Atualizar**, `/go-quota` e a ferramenta `quota.get` forçam uma consulta e uma varredura novas.
 
 ## Como funciona
 
@@ -86,7 +86,8 @@ O plugin normaliza os dados e os expõe via RPC para o Desktop e a TUI. O Deskto
 
 ```text
 .
-├── server.ts            # Plugin do servidor: RPC + ferramenta quota.get + fetch da API
+├── server.ts            # Plugin do servidor: RPC + ferramenta quota.get + cache + fetch da API
+├── free.ts              # Contagem local de uso free e detecção de limite
 ├── rpc.ts               # Contrato RPC (go-usage.get)
 ├── shared.ts            # Tipos e formatação compartilhada
 ├── tui.tsx              # Plugin da TUI: rodapé + /go-quota
@@ -110,10 +111,19 @@ Para validar o contrato RPC enquanto o servidor roda:
 opencode api post /api/rpc/go-usage/get --data '{"input":{"refresh":true}}'
 ```
 
+Os testes unitários usam o runner nativo do Node (Node 24+):
+
+```bash
+npm test
+```
+
 ## Limitações
 
 - O endpoint de uso do Go exige uma conexão OpenCode Go ativa. Sem ela, o plugin mostra `Go —` e a mensagem de erro retornada pelo servidor; a seção **Free (hoje)** continua aparecendo.
-- O OpenCode não expõe endpoint de cota do free. O plugin mostra uma **contagem local** das requisições aos modelos `opencode` gratuitos desde 00:00 UTC, o próximo reset nesse horário e se uma sessão recente recebeu `provider.free-limit`. A contagem não inclui outros clientes/dispositivos e o limite diário não é divulgado pelo OpenCode.
+- O OpenCode não expõe endpoint de cota do free. O plugin mostra uma **contagem local** das requisições aos modelos `opencode` gratuitos desde 00:00 UTC, o próximo reset nesse horário e se uma sessão recente recebeu recusa de limite free (`provider.free-limit` ou `provider.go-active`, esta última usada pelo Console quando o workspace tem OpenCode Go ativo). A contagem não inclui outros clientes/dispositivos e o limite diário não é divulgado pelo OpenCode.
+- A contagem free soma mensagens `assistant` em modelos gratuitos do provider `opencode` (inclusive em sessões filhas de subagentes), exceto as recusas de limite; mensagens abortadas ou com outros erros entram como chamada. Em sessões forkadas, as mensagens copiadas do pai não são recontadas.
+- Em uma sessão compactada durante o dia, `session.context` devolve apenas a janela a partir da última compactação; chamadas free feitas antes da compactação não entram na contagem.
+- A varredura considera no máximo as **50 sessões atualizadas mais recentemente** no dia (sessões filhas de subagentes contam nesse limite). Com mais de 50 sessões atualizadas no dia, a contagem pode ficar menor que o real.
 - O endpoint retorna percentuais normalizados da cota do plano; o plugin não converte para dólares porque o limite mensal varia por modelo e plano.
 - O vencimento da assinatura é derivado do reset do limite mensal (`monthly.resetsAt`), que acompanha o ciclo de cobrança. Em planos de 3, 6 ou 12 meses, o endpoint não informa o fim do termo contratado, apenas o reset mensal da cota.
 - A API de plugins GUI do Desktop é experimental e pode mudar entre versões do OpenCode; o formato antigo baseado em bundle `.cjs` não é mais carregado pelo Desktop.

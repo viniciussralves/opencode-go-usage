@@ -37,6 +37,23 @@ function formatSubscription(I18n, resetsAt, now) {
   return I18n.T("subscriptionExpires", { date, when: formatReset(resetsAt, I18n, current) });
 }
 
+function isValidFree(free) {
+  if (free === null || free === undefined) return true;
+  if (typeof free !== "object" || Array.isArray(free)) return false;
+  if (typeof free.requestsToday !== "number" || !Number.isFinite(free.requestsToday) || free.requestsToday < 0) {
+    return false;
+  }
+  if (typeof free.resetAt !== "number" || !Number.isFinite(free.resetAt)) return false;
+  if (typeof free.limitReached !== "boolean") return false;
+  if (
+    free.lastLimitAt !== null &&
+    (typeof free.lastLimitAt !== "number" || !Number.isFinite(free.lastLimitAt))
+  ) {
+    return false;
+  }
+  return true;
+}
+
 function worstPercent(quota) {
   if (!quota || !quota.meters) return 0;
   const meters = quota.meters;
@@ -65,6 +82,7 @@ module.exports = {
   formatPercent,
   formatReset,
   formatSubscription,
+  isValidFree,
   worstPercent,
   meterColor,
   statusLabel,
