@@ -13,15 +13,15 @@ Fonte dos dados: endpoint oficial `https://opencode.ai/inference/go/v1/usage`, c
 
 | Superfície | O que mostra |
 | --- | --- |
-| **OpenCode Desktop** | Pill `Go 16%` acima do composer. Clique para abrir as três barras, atualizar ou abrir o Console. |
+| **OpenCode Desktop** | Pill `Go 16%` acima do composer. Clique para abrir as três barras, o vencimento da assinatura, atualizar ou abrir o Console. |
 | **Comando** | `/quota` no composer ou **OpenCode Go: uso e limites** na paleta de comandos. |
-| **TUI** | Indicador no rodapé (`Go 16% · 5h 82% · 7d 32%`). `/go-quota` (alias `/quota`) abre o detalhe. |
+| **TUI** | Indicador no rodapé (`Go 16% · 5h 82% · 7d 32%`). `/go-quota` (alias `/quota`) abre o detalhe, incluindo o vencimento da assinatura. |
 | **Agente** | Ferramenta `quota.get`, útil para perguntas como "quanto de cota eu usei?". |
 | **RPC** | Método `go-usage.get`, para outros plugins ou clientes. |
 
 ## Requisitos
 
-- OpenCode **2.4.x** (V2) com suporte a plugins.
+- OpenCode **2.6.x** (V2) com suporte a plugins GUI (`plugin.toml`, contrato 1.15+).
 - Conta **OpenCode Go** conectada (`/connect` → OpenCode).
 
 ## Instalação
@@ -34,10 +34,9 @@ git clone https://github.com/viniciussralves/opencode-go-usage.git \
 
 cd ~/.config/opencode/plugins/opencode-go-usage
 npm install
-npm run build
 ```
 
-O bundle `gui-experimental.cjs` já vem commitado. `npm run build` só é necessário se você alterar `src/gui.tsx` ou as dependências compartilhadas.
+A parte GUI é um plugin Psychoscript carregado diretamente de `gui/plugin.toml`; não há etapa de build nem bundle `.cjs`.
 
 Garanta que o plugin esteja no `~/.config/opencode/opencode.json`:
 
@@ -51,9 +50,9 @@ Recarregue a janela do OpenCode Desktop (`Cmd+R` no macOS ou `Ctrl+R` no Windows
 
 ## Uso
 
-- **Desktop**: o pill fica acima do composer. Clique nele para ver o detalhe; use **Atualizar** para forçar uma consulta e **Abrir Console** para o [Console do OpenCode](https://opencode.ai/console/go).
+- **Desktop**: o pill fica acima do composer. Clique nele para ver o detalhe, a data de vencimento da assinatura, o botão **Atualizar** e **Abrir Console** para o [Console do OpenCode](https://opencode.ai/console/go).
 - **Comando**: digite `/quota` no composer.
-- **TUI**: o rodapé mostra o resumo; `/go-quota` abre o detalhe.
+- **TUI**: o rodapé mostra o resumo; `/go-quota` abre o detalhe (incluindo o vencimento da assinatura).
 - **Agente**: peça "quanto de cota eu usei?"; o agente chama `quota.get`.
 
 O servidor mantém um cache de 20 segundos para evitar consultas repetidas. O botão **Atualizar** e a ferramenta `quota.get` forçam uma consulta nova.
@@ -80,7 +79,7 @@ A resposta do endpoint contém os medidores `rolling`, `weekly` e `monthly`:
 }
 ```
 
-O plugin normaliza os dados e os expõe via RPC para o Desktop e a TUI. Nenhum segredo é exposto nessa camada.
+O plugin normaliza os dados e os expõe via RPC para o Desktop e a TUI. O Desktop usa `Server.RpcAsync("go-usage", "get", ...)` (capacidade `server-write`) e monta o pill, o popover e o diálogo com os nós `ui.*` do Psychoscript. Nenhum segredo é exposto nessas camadas.
 
 ## Estrutura
 
@@ -90,27 +89,32 @@ O plugin normaliza os dados e os expõe via RPC para o Desktop e a TUI. Nenhum s
 ├── rpc.ts               # Contrato RPC (go-usage.get)
 ├── shared.ts            # Tipos e formatação compartilhada
 ├── tui.tsx              # Plugin da TUI: rodapé + /go-quota
-├── src/gui.tsx          # Plugin da GUI do Desktop
-├── gui-experimental.cjs # Bundle CJS gerado por `npm run build`
-├── vite.config.ts       # Build da GUI
+├── gui/
+│   ├── plugin.toml      # Manifesto do plugin GUI (Desktop, Psychoscript)
+│   ├── init.js          # Pill, popover, diálogo e comando /quota
+│   ├── format.js        # Formatação de percentual, reset e status
+│   └── locales/
+│       ├── en.json
+│       └── br.json      # Português do Brasil (locale "br" do OpenCode)
 └── package.json
 ```
 
 ## Desenvolvimento
 
-```bash
-npm install
-npm run build     # gera gui-experimental.cjs na raiz
-npm run watch     # rebuild contínuo enquanto edita src/gui.tsx
-```
+Não há build: o OpenCode carrega `server.ts`, `tui.tsx` e `gui/init.js` diretamente. Após editar, recarregue o plugin em **Settings › Extensions › Plugins** (ou `Cmd+R` no Desktop); o servidor também recarrega plugins locais quando os arquivos mudam.
 
-O OpenCode recarrega plugins locais quando os arquivos mudam. Se a GUI não atualizar, recarregue a janela do Desktop.
+Para validar o contrato RPC enquanto o servidor roda:
+
+```bash
+opencode api post /api/rpc/go-usage/get --data '{"input":{"refresh":true}}'
+```
 
 ## Limitações
 
 - O endpoint de uso do Go exige uma conexão OpenCode Go ativa. Sem ela, o plugin mostra `Go —` e a mensagem de erro retornada pelo servidor.
 - O endpoint retorna percentuais normalizados da cota do plano; o plugin não converte para dólares porque o limite mensal varia por modelo e plano.
-- A API de plugins GUI do Desktop é experimental e pode mudar entre versões do OpenCode.
+- O vencimento da assinatura é derivado do reset do limite mensal (`monthly.resetsAt`), que acompanha o ciclo de cobrança. Em planos de 3, 6 ou 12 meses, o endpoint não informa o fim do termo contratado, apenas o reset mensal da cota.
+- A API de plugins GUI do Desktop é experimental e pode mudar entre versões do OpenCode; o formato antigo baseado em bundle `.cjs` não é mais carregado pelo Desktop.
 
 ## Licença
 

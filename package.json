@@ -21,14 +21,23 @@
     "quota",
     "limits"
   ],
-  "scripts": {
-    "build": "vite build",
-    "watch": "vite build --watch"
+  "exports": {
+    ".": "./server.ts",
+    "./tui": "./tui.tsx",
+    "./rpc": "./rpc.ts",
+    "./gui-experimental": "./gui/plugin.toml"
+  },
+  "files": [
+    "server.ts",
+    "rpc.ts",
+    "shared.ts",
+    "tui.tsx",
+    "gui"
+  ],
+  "dependencies": {
+    "@opencode/plugin": "2.6.1"
   },
   "devDependencies": {
-    "@opencode/plugin": "2.4.5",
-    "solid-js": "1.9.20",
-    "vite": "7.3.8",
-    "vite-plugin-solid": "2.11.17"
+    "solid-js": "1.9.20"
   }
 }

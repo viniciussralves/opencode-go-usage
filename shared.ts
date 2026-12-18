@@ -68,6 +68,13 @@ function meterLine(label: string, meter: Meter): string {
   return `${label.padEnd(8)} ${meterBar(meter.percent)} ${formatPercent(meter.percent)} · ${statusLabel(meter.status)} · reseta ${formatReset(meter.resetsAt)}`
 }
 
+export function formatSubscription(resetsAt: number | null, now = Date.now()): string {
+  if (resetsAt === null || !Number.isFinite(resetsAt)) return "sem data de vencimento"
+  const date = new Date(resetsAt).toLocaleDateString("pt-BR")
+  if (resetsAt - now <= 0) return `venceu em ${date}`
+  return `vence em ${date} (${formatReset(resetsAt, now)})`
+}
+
 export function formatQuotaText(result: QuotaResult | undefined): string {
   if (!result) return "OpenCode Go: carregando…"
   if (!result.connected) return `OpenCode Go: não conectado.\n${result.error || "Conecte sua conta em /connect."}`
@@ -79,6 +86,8 @@ export function formatQuotaText(result: QuotaResult | undefined): string {
     meterLine("5 horas", result.meters.rolling),
     meterLine("Semana", result.meters.weekly),
     meterLine("Mês", result.meters.monthly),
+    "",
+    `Assinatura: ${formatSubscription(result.meters.monthly.resetsAt)}`,
     "",
   ]
   if (result.error) lines.push(`Aviso: ${result.error}`, "")
