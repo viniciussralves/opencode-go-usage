@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Plugin do OpenCode que mostra o consumo das cotas do plano OpenCode Go (5 horas, semanal e mensal).",
+  "description": "Plugin do OpenCode que mostra o consumo das cotas do plano OpenCode Go (5 horas, semanal e mensal) e a contagem local de uso dos modelos free.",
   "license": "MIT",
   "repository": {
     "type": "git",

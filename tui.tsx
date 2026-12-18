@@ -23,6 +23,7 @@ export default Plugin.define({
             error: error instanceof Error ? error.message : String(error),
             fetchedAt: Date.now(),
             meters: null,
+            free: null,
           })
         }
       }

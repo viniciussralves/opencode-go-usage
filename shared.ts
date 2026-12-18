@@ -10,12 +10,20 @@ export interface Meters {
   monthly: Meter
 }
 
+export interface FreeUsage {
+  requestsToday: number
+  resetAt: number
+  limitReached: boolean
+  lastLimitAt: number | null
+}
+
 export interface QuotaResult {
   connected: boolean
   plan: string
   error: string
   fetchedAt: number
   meters: Meters | null
+  free: FreeUsage | null
 }
 
 export function clampPercent(value: number): number {
@@ -75,9 +83,21 @@ export function formatSubscription(resetsAt: number | null, now = Date.now()): s
   return `vence em ${date} (${formatReset(resetsAt, now)})`
 }
 
+export function formatFreeUsage(free: FreeUsage | null | undefined, now = Date.now()): string | null {
+  if (!free) return null
+  const resets = formatReset(free.resetAt, now)
+  if (free.limitReached) return `Free (local): limite diário atingido · reseta ${resets}`
+  const count = free.requestsToday === 1 ? "1 chamada hoje" : `${free.requestsToday} chamadas hoje`
+  return `Free (local): ${count} · reseta ${resets}`
+}
+
 export function formatQuotaText(result: QuotaResult | undefined): string {
   if (!result) return "OpenCode Go: carregando…"
-  if (!result.connected) return `OpenCode Go: não conectado.\n${result.error || "Conecte sua conta em /connect."}`
+  const free = formatFreeUsage(result.free)
+  if (!result.connected) {
+    const head = `OpenCode Go: não conectado.\n${result.error || "Conecte sua conta em /connect."}`
+    return free ? `${head}\n\n${free}` : head
+  }
   if (!result.meters) return `OpenCode Go: sem dados.\n${result.error || "Tente novamente."}`
 
   const lines = [
@@ -88,8 +108,9 @@ export function formatQuotaText(result: QuotaResult | undefined): string {
     meterLine("Mês", result.meters.monthly),
     "",
     `Assinatura: ${formatSubscription(result.meters.monthly.resetsAt)}`,
-    "",
   ]
+  if (free) lines.push(free)
+  lines.push("")
   if (result.error) lines.push(`Aviso: ${result.error}`, "")
   lines.push(`Atualizado: ${new Date(result.fetchedAt).toLocaleString("pt-BR")}`)
   return lines.join("\n")

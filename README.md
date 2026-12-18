@@ -5,7 +5,8 @@ Plugin para o [OpenCode](https://opencode.ai) que mostra o consumo das cotas do 
 - limite de **5 horas** (rolling);
 - limite **semanal**;
 - limite **mensal**;
-- percentual usado, status (`ok` / `limite atingido`) e horário de reset.
+- percentual usado, status (`ok` / `limite atingido`), horário de reset e vencimento da assinatura;
+- seção **Free (hoje)** com contagem local de chamadas aos modelos gratuitos e reset diário (00:00 UTC).
 
 Fonte dos dados: endpoint oficial `https://opencode.ai/inference/go/v1/usage`, consultado pelo servidor do OpenCode com a credencial ativa da integração `opencode-go`. A chave nunca é enviada para a interface, não é gravada em disco pelo plugin e só é usada na chamada para `opencode.ai`.
 
@@ -13,9 +14,9 @@ Fonte dos dados: endpoint oficial `https://opencode.ai/inference/go/v1/usage`, c
 
 | Superfície | O que mostra |
 | --- | --- |
-| **OpenCode Desktop** | Pill `Go 16%` acima do composer. Clique para abrir as três barras, o vencimento da assinatura, atualizar ou abrir o Console. |
+| **OpenCode Desktop** | Pill `Go 16%` acima do composer. Clique para abrir as três barras, o vencimento da assinatura, a seção **Free (hoje)**, atualizar ou abrir o Console. |
 | **Comando** | `/quota` no composer ou **OpenCode Go: uso e limites** na paleta de comandos. |
-| **TUI** | Indicador no rodapé (`Go 16% · 5h 82% · 7d 32%`). `/go-quota` (alias `/quota`) abre o detalhe, incluindo o vencimento da assinatura. |
+| **TUI** | Indicador no rodapé (`Go 16% · 5h 82% · 7d 32%`). `/go-quota` (alias `/quota`) abre o detalhe, incluindo o vencimento da assinatura e o uso free local. |
 | **Agente** | Ferramenta `quota.get`, útil para perguntas como "quanto de cota eu usei?". |
 | **RPC** | Método `go-usage.get`, para outros plugins ou clientes. |
 
@@ -111,7 +112,8 @@ opencode api post /api/rpc/go-usage/get --data '{"input":{"refresh":true}}'
 
 ## Limitações
 
-- O endpoint de uso do Go exige uma conexão OpenCode Go ativa. Sem ela, o plugin mostra `Go —` e a mensagem de erro retornada pelo servidor.
+- O endpoint de uso do Go exige uma conexão OpenCode Go ativa. Sem ela, o plugin mostra `Go —` e a mensagem de erro retornada pelo servidor; a seção **Free (hoje)** continua aparecendo.
+- O OpenCode não expõe endpoint de cota do free. O plugin mostra uma **contagem local** das requisições aos modelos `opencode` gratuitos desde 00:00 UTC, o próximo reset nesse horário e se uma sessão recente recebeu `provider.free-limit`. A contagem não inclui outros clientes/dispositivos e o limite diário não é divulgado pelo OpenCode.
 - O endpoint retorna percentuais normalizados da cota do plano; o plugin não converte para dólares porque o limite mensal varia por modelo e plano.
 - O vencimento da assinatura é derivado do reset do limite mensal (`monthly.resetsAt`), que acompanha o ciclo de cobrança. Em planos de 3, 6 ou 12 meses, o endpoint não informa o fim do termo contratado, apenas o reset mensal da cota.
 - A API de plugins GUI do Desktop é experimental e pode mudar entre versões do OpenCode; o formato antigo baseado em bundle `.cjs` não é mais carregado pelo Desktop.
