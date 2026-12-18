@@ -5,9 +5,10 @@
     "moduleResolution": "Bundler",
     "strict": true,
     "skipLibCheck": true,
+    "noEmit": true,
     "jsx": "preserve",
     "jsxImportSource": "solid-js",
-    "types": ["vite/client"]
+    "types": []
   },
-  "include": ["src", "*.ts", "*.tsx"]
+  "include": ["gui", "*.ts", "*.tsx"]
 }

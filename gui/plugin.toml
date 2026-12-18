@@ -1,0 +1,10 @@
+#:schema ../node_modules/@opencode/plugin/gui-experimental/plugin.schema.json
+id = "go-usage"
+name = "OpenCode Go Usage"
+version = "1.0.0"
+contract = "1.15"
+description = "Shows OpenCode Go usage and limits above the composer."
+capabilities = ["server-write"]
+authors = ["viniciussralves"]
+homepage = "https://github.com/viniciussralves/opencode-go-usage#readme"
+license = "MIT"
